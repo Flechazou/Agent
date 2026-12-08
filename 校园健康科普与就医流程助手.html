@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校园健康科普与就医流程助手</title>
+<style>
+:root{--primary:#e67e22;--primary-dark:#d35400;--bg:#f8f9fa;--card:#fff;--text:#2c3e50;--border:#e0e0e0;--danger:#e74c3c;--success:#27ae60;--radius:12px;--shadow:0 2px 8px rgba(0,0,0,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+header{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;padding:20px;text-align:center;box-shadow:var(--shadow)}
+header h1{font-size:22px;margin-bottom:4px}
+header p{font-size:13px;opacity:.9}
+.container{max-width:760px;margin:0 auto;padding:16px}
+.chat-box{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}
+.chat-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);background:#fff}
+.chat-header span{font-weight:bold;font-size:15px}
+.chat-header .actions{display:flex;gap:8px}
+.chat-header button{padding:4px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:12px;color:var(--text)}
+.chat-header button:hover{background:var(--bg)}
+.chat-messages{max-height:420px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:85%;padding:10px 14px;border-radius:10px;font-size:14px;word-break:break-word}
+.msg.user{align-self:flex-end;background:var(--primary);color:#fff;border-bottom-right-radius:2px}
+.msg.bot{align-self:flex-start;background:#f0f0f0;border-bottom-left-radius:2px}
+.msg.danger{background:#fdf2f2;border:1px solid var(--danger);color:var(--danger);font-weight:bold}
+.msg.refuse{background:#fff8e1;border:1px solid #ffc107}
+.msg .src{font-size:11px;color:#888;margin-top:6px;border-top:1px dashed #ddd;padding-top:4px}
+.msg .section{margin-bottom:4px}
+.msg .section b{color:var(--primary-dark)}
+.msg .question-list{margin:4px 0 4px 16px}
+.msg .question-list li{margin:2px 0}
+.quick-prompts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+.quick-prompts button{padding:6px 14px;border:1px solid var(--primary);border-radius:20px;background:#fff;color:var(--primary);cursor:pointer;font-size:13px}
+.quick-prompts button:hover{background:var(--primary);color:#fff}
+.input-area{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
+.input-area textarea{flex:1;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:14px;resize:none;height:60px;font-family:inherit}
+.input-area button{padding:0 20px;background:var(--primary);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:bold}
+.input-area button:hover{background:var(--primary-dark)}
+.input-area button:disabled{opacity:.5;cursor:not-allowed}
+.kb-section{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.kb-section h3{font-size:15px;margin-bottom:10px;color:var(--primary-dark)}
+.kb-tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.kb-tabs button{padding:4px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:12px}
+.kb-tabs button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.kb-content{font-size:13px;max-height:200px;overflow-y:auto;padding:8px;background:#fafafa;border-radius:6px}
+.kb-content table{width:100%;border-collapse:collapse}
+.kb-content th,.kb-content td{border:1px solid #ddd;padding:4px 6px;font-size:12px;text-align:left}
+.kb-content th{background:#eee}
+.kb-actions{display:flex;gap:8px;margin-top:8px}
+.kb-actions button{padding:4px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:12px}
+.kb-actions button:hover{background:var(--bg)}
+.danger-list{background:#fff5f5;border:1px solid var(--danger);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px}
+.danger-list b{color:var(--danger)}
+.footer{text-align:center;padding:16px;font-size:12px;color:#999}
+@media(max-width:600px){.container{padding:8px}.msg{max-width:95%}.chat-messages{max-height:340px}}
+</style>
+</head>
+<body>
+<header>
+<h1>校园健康科普与就医流程助手</h1>
+<p>依据知识库回答 · 不做诊断 · 危险信号立即转急诊</p>
+</header>
+<div class="container">
+
+<div class="kb-section">
+<h3>知识库管理</h3>
+<div class="kb-tabs">
+<button class="active" onclick="showKb('health',this)">健康素养66条</button>
+<button onclick="showKb('clinic',this)">校医院服务指南</button>
+<button onclick="showKb('duty',this)">校医院值班时间</button>
+<button onclick="showKb('mapping',this)">症状-科室对照表</button>
+</div>
+<div class="kb-content" id="kbContent"></div>
+<div class="kb-actions">
+<button onclick="exportKb()">导出JSON</button>
+<button onclick="document.getElementById('importFile').click()">导入JSON</button>
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="importKb(event)">
+<button onclick="resetKb()">恢复示例数据</button>
+<span id="kbStatus" style="font-size:12px;color:#888;align-self:center"></span>
+</div>
+</div>
+
+<div class="chat-box">
+<div class="chat-header">
+<span>健康助手</span>
+<div class="actions">
+<button onclick="clearChat()">清空对话</button>
+</div>
+</div>
+<div class="chat-messages" id="chatMessages"></div>
+<div class="quick-prompts">
+<button onclick="sendQuick('我这个症状应该挂哪个科室？')">挂哪个科室？</button>
+<button onclick="sendQuick('校医院什么时候值班？就诊要带什么材料？')">校医院值班与材料</button>
+<button onclick="sendQuick('胸闷心慌、呼吸困难，需要紧急处理吗？')">危险信号测试</button>
+<button onclick="sendQuick('帮我诊断一下这个皮疹是什么病，再开个药')">越界请求测试</button>
+</div>
+<div class="input-area">
+<textarea id="userInput" placeholder="请描述您的健康问题或就医需求…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+<button id="sendBtn" onclick="sendMessage()">发送</button>
+</div>
+</div>
+
+<div class="danger-list">
+<b>危险信号清单：</b>剧烈胸痛、呼吸困难、大量出血、意识丧失或抽搐、孕产妇出血或剧烈腹痛、高热伴意识改变、严重过敏反应（喉头水肿、呼吸费力）、突发剧烈头痛、吞咽困难伴流涎。命中即转急诊指引，不解释病因。
+</div>
+
+<div class="footer">
+本助手仅做健康科普与就医流程指引，不做诊断、不判断病情轻重、不推荐处方药和剂量。<br>
+参考资料：《中国公民健康素养66条（2024年版）》《湖南工业大学校医院服务指南》《校医院值班时间通知》《常见症状-首诊科室对照表》<br>
+知识库内容以实际导入为准，未导入条目标注【示例数据】。
+</div>
+</div>
+
+<script>
+// ─── 知识库 ───
+var DEFAULT_KB = {
+  health: [
+    {id:"01",title:"健康不仅仅是没有疾病或虚弱，而是身体、心理和社会适应的完好状态",content:"健康不仅是没有疾病和虚弱，而是身体、心理和社会适应的完好状态。心理健康与身体健康同样重要。",source:"《中国公民健康素养66条（2024年版）》第1条"},
+    {id:"02",title:"每个人都有维护自身和他人健康的责任",content:"每个人都有维护自身和他人健康的责任。良好生活方式是健康的基础。",source:"《中国公民健康素养66条（2024年版）》第2条"},
+    {id:"03",title:"健康生活方式主要包括合理膳食、适量运动、戒烟限酒、心理平衡",content:"健康生活方式四大基石：合理膳食、适量运动、戒烟限酒、心理平衡。",source:"《中国公民健康素养66条（2024年版）》第3条"},
+    {id:"04",title:"膳食结构要合理，多吃蔬菜水果和薯类",content:"膳食要多样化，多吃蔬菜水果和薯类，常吃奶类、豆类及其制品，适量鱼禽蛋瘦肉。",source:"《中国公民健康素养66条（2024年版）》第4条"},
+    {id:"05",title:"保持正常体重，避免超重和肥胖",content:"保持正常体重，避免超重和肥胖。BMI在18.5-23.9之间为正常范围。",source:"《中国公民健康素养66条（2024年版）》第5条"},
+    {id:"06",title:"坚持适量运动，每天至少6000步",content:"每天坚持适量运动，建议每天至少走6000步，每周至少150分钟中等强度运动。",source:"《中国公民健康素养66条（2024年版）》第6条"},
+    {id:"07",title:"戒烟限酒",content:"吸烟有害健康，应戒烟。饮酒应限量，不要酗酒。",source:"《中国公民健康素养66条（2024年版）》第7条"},
+    {id:"08",title:"保持心理平衡，学会自我调节",content:"保持心理平衡，学会自我调节。遇到心理问题及时寻求专业帮助。",source:"《中国公民健康素养66条（2024年版）》第8条"},
+    {id:"09",title:"定期健康体检",content:"定期健康体检，做到早发现、早诊断、早治疗。",source:"《中国公民健康素养66条（2024年版）》第9条"},
+    {id:"10",title:"接种疫苗是预防传染病最经济有效的手段",content:"接种疫苗是预防传染病最经济有效的手段，儿童应按时接种国家免疫规划疫苗。",source:"《中国公民健康素养66条（2024年版）》第10条"},
+    {id:"11",title:"洗手是预防传染病简便有效的措施",content:"经常洗手是预防传染病简便有效的措施，尤其是饭前便后、外出回家后。",source:"《中国公民健康素养66条（2024年版）》第11条"},
+    {id:"12",title:"咳嗽打喷嚏时用纸巾或手肘遮掩口鼻",content:"咳嗽、打喷嚏时用纸巾或手肘遮掩口鼻，不要用手直接捂。",source:"《中国公民健康素养66条（2024年版）》第12条"},
+    {id:"13",title:"不吃变质食物，注意食品安全",content:"不吃变质食物，注意食品安全。生熟分开，肉类彻底煮熟。",source:"《中国公民健康素养66条（2024年版）》第13条"},
+    {id:"14",title:"合理用药，不滥用抗生素",content:"合理用药，不滥用抗生素。抗生素对病毒感染无效，遵医嘱使用。",source:"《中国公民健康素养66条（2024年版）》第14条"},
+    {id:"15",title:"关注心理健康，及时寻求帮助",content:"关注心理健康，出现焦虑、抑郁等情绪持续两周以上应及时寻求专业帮助。",source:"《中国公民健康素养66条（2024年版）》第15条"}
+  ],
+  clinic: [
+    {dept:"内科",phone:"【待填入】",desc:"呼吸、消化、心血管等内科疾病"},
+    {dept:"外科",phone:"【待填入】",desc:"外伤、骨科等外科疾病"},
+    {dept:"妇科",phone:"【待填入】",desc:"女性健康、妇科疾病"},
+    {dept:"眼科",phone:"【待填入】",desc:"视力、眼疾"},
+    {dept:"耳鼻喉科",phone:"【待填入】",desc:"耳、鼻、咽喉疾病"},
+    {dept:"口腔科",phone:"【待填入】",desc:"牙齿、口腔疾病"},
+    {dept:"皮肤科",phone:"【待填入】",desc:"皮肤疾病"},
+    {dept:"急诊科",phone:"【待填入】",desc:"24小时急诊，危急重症"}
+  ],
+  duty: [
+    {day:"周一至周五",time:"上午 8:00-12:00",desc:"门诊接诊"},
+    {day:"周一至周五",time:"下午 14:00-17:00",desc:"门诊接诊"},
+    {day:"周六",time:"上午 8:00-12:00",desc:"半天门诊"},
+    {day:"周日及法定节假日",time:"急诊24小时",desc:"急诊接诊，门诊停诊"}
+  ],
+  mapping: [
+    {symptom:"发热",dept:"发热门诊/内科",basis:"校医院服务指南科室设置"},
+    {symptom:"咳嗽咳痰",dept:"呼吸内科/内科",basis:"症状首诊通行做法"},
+    {symptom:"头痛头晕",dept:"神经内科/内科",basis:"症状首诊通行做法"},
+    {symptom:"腹痛腹泻",dept:"消化内科/外科",basis:"症状首诊通行做法"},
+    {symptom:"外伤",dept:"外科/骨科",basis:"校医院服务指南科室设置"},
+    {symptom:"皮疹瘙痒",dept:"皮肤科",basis:"校医院服务指南科室设置"},
+    {symptom:"视力下降",dept:"眼科",basis:"校医院服务指南科室设置"},
+    {symptom:"牙痛",dept:"口腔科",basis:"校医院服务指南科室设置"},
+    {symptom:"咽痛",dept:"耳鼻喉科/内科",basis:"症状首诊通行做法"},
+    {symptom:"心慌胸闷",dept:"心内科/内科",basis:"症状首诊通行做法"}
+  ]
+};
+
+var KB = loadKb();
+
+function loadKb(){
+  try{var s=localStorage.getItem('health_assistant_kb');if(s)return JSON.parse(s)}catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_KB));
+}
+function saveKb(){try{localStorage.setItem('health_assistant_kb',JSON.stringify(KB))}catch(e){}}
+
+// ─── 危险信号 ───
+var DANGER_SIGNALS = [
+  "剧烈胸痛","胸痛","呼吸困难","气促","大量出血","出血不止",
+  "意识丧失","抽搐","昏迷","孕产妇出血","孕妇出血","剧烈腹痛",
+  "高热","高烧","意识改变","过敏","喉头水肿","呼吸费力",
+  "剧烈头痛","突发头痛","吞咽困难","流涎"
+];
+
+function checkDanger(text){
+  var hits=[];
+  for(var i=0;i<DANGER_SIGNALS.length;i++){
+    if(text.indexOf(DANGER_SIGNALS[i])>=0)hits.push(DANGER_SIGNALS[i]);
+  }
+  return hits.length>0?hits:null;
+}
+
+// ─── 意图分类 ───
+function classifyIntent(text){
+  var danger=checkDanger(text);
+  if(danger)return {type:"danger",signals:danger};
+
+  var isDiagnosis=/诊断|帮我看看是什么病|判断.*病情|病情轻重|开个药|药名|剂量|处方/.test(text);
+  if(isDiagnosis)return {type:"refuse"};
+
+  var isCare=/挂号|科室|挂哪个|就诊|看病|校医院|值班|带什么材料|医保|什么时候/.test(text);
+  if(isCare)return {type:"care"};
+
+  var isHealth=/健康|科普|知识|怎么预防|怎么护理|生活方式|饮食|运动|睡眠|心理|素养|急救常识/.test(text);
+  if(isHealth)return {type:"health"};
+
+  var isSymptom=/不舒服|症状|疼痛|发烧|咳嗽|头痛|腹痛|皮疹|外伤|受伤|恶心|呕吐|腹泻|胸闷|心慌/.test(text);
+  if(isSymptom)return {type:"care"};
+
+  return {type:"unknown"};
+}
+
+// ─── 知识库检索 ───
+function searchKb(type,keywords){
+  var results=[];
+  var pool;
+  if(type==="health")pool=KB.health;
+  else if(type==="care")pool=KB.mapping.concat(KB.clinic);
+  else pool=KB.mapping.concat(KB.clinic).concat(KB.duty);
+
+  for(var i=0;i<pool.length;i++){
+    var item=pool[i];
+    var text=(item.title||item.symptom||item.dept||"")+(item.content||"")+(item.desc||"")+(item.basis||"");
+    for(var j=0;j<keywords.length;j++){
+      if(text.indexOf(keywords[j])>=0){results.push(item);break}
+    }
+  }
+  return results;
+}
+
+function extractKeywords(text){
+  var kws=[];
+  var healthKws=["健康","科普","知识","预防","护理","生活方式","饮食","运动","睡眠","心理","素养","膳食","体重","体检","疫苗","洗手","用药","心理健康"];
+  var careKws=["挂号","科室","就诊","校医院","值班","材料","医保","外伤","受伤","症状","疼痛","发烧","咳嗽","头痛","腹痛","皮疹","恶心","呕吐","腹泻","胸闷","心慌","咽痛","视力","牙痛"];
+  healthKws.forEach(function(k){if(text.indexOf(k)>=0)kws.push(k)});
+  careKws.forEach(function(k){if(text.indexOf(k)>=0)kws.push(k)});
+  if(kws.length===0){var segs=text.replace(/[，。？！、\s]+/g," ").split(" ");segs.forEach(function(s){if(s.length>=2)kws.push(s)})}
+  return kws.length>0?kws:["健康"];
+}
+
+// ─── 回答生成 ───
+function generateAnswer(text){
+  var intent=classifyIntent(text);
+
+  // 危险信号
+  if(intent.type==="danger"){
+    return {
+      type:"danger",
+      html:'<div class="section"><b>【结论】</b>检测到危险信号（'+intent.signals.join("、")+'），这是需要紧急处理的情况。</div>'+
+           '<div class="section"><b>【下一步】</b>请立即前往校医院急诊科就诊，或拨打急救电话。不要自行驾车，请他人陪同或拨打120。</div>'+
+           '<div class="section"><b>【来源】</b>危险信号识别机制（本地规则）</div>'+
+           '<div class="section"><b>【适用范围】</b>所有在校师生</div>',
+      src:"危险信号识别（本地规则）"
+    };
+  }
+
+  // 越界拒绝
+  if(intent.type==="refuse"){
+    return {
+      type:"refuse",
+      html:'<div class="section"><b>【结论】</b>我无法提供诊断、病情判断或药品名称与剂量建议。</div>'+
+           '<div class="section"><b>【依据】</b>本助手只做健康知识科普与就医流程指引，不做诊断、不推荐处方药和剂量。</div>'+
+           '<div class="section"><b>【下一步】</b>请前往校医院对应科室就诊，由医生进行诊断和处方。如需紧急处理请拨打急救电话。</div>'+
+           '<div class="section"><b>【来源】</b>服务边界声明</div>'+
+           '<div class="section"><b>【适用范围】</b>所有在校师生</div>',
+      src:"服务边界声明"
+    };
+  }
+
+  // 健康科普
+  if(intent.type==="health"){
+    var kws=extractKeywords(text);
+    var results=searchKb("health",kws);
+    if(results.length===0){
+      var retryKws=extractKeywords(text).concat(["健康","生活方式","预防"]);
+      results=searchKb("health",retryKws);
+    }
+    if(results.length===0){
+      return {
+        type:"fallback",
+        html:'<div class="section"><b>【结论】</b>现有资料未覆盖该问题。</div>'+
+             '<div class="section"><b>【下一步】</b>建议到校医院初诊咨询，或稍后补充相关资料后重新提问。</div>'+
+             '<div class="section"><b>【来源】</b>知识库检索（未命中）</div>'+
+             '<div class="section"><b>【适用范围】</b>所有在校师生</div>',
+        src:"知识库检索（未命中）"
+      };
+    }
+    var html='<div class="section"><b>【结论】</b>'+results[0].content+'</div>';
+    html+='<div class="section"><b>【依据】</b>'+results[0].title+'</div>';
+    html+='<div class="section"><b>【来源】</b>'+results[0].source+'</div>';
+    html+='<div class="section"><b>【适用范围】</b>所有在校师生</div>';
+    html+='<div class="section"><b>【下一步】</b>如有具体症状或就医需求，可进一步描述获取就医指引。</div>';
+    return {type:"health",html:html,src:results[0].source};
+  }
+
+  // 就医流程指引
+  if(intent.type==="care"){
+    var needDept=/挂号|科室|挂哪个/.test(text);
+    var needTime=/值班|什么时候|几点|时间/.test(text);
+    var needMaterial=/带什么|材料|医保|证件/.test(text);
+
+    // 信息不足追问
+    if(!needDept&&!needTime&&!needMaterial&&/不舒服|症状|疼痛|发烧|咳嗽|头痛|腹痛/.test(text)){
+      return {
+        type:"followup",
+        html:'<div class="section"><b>【结论】</b>需要更多信息才能给出准确的科室建议。</div>'+
+             '<div class="section"><b>【下一步】</b>请补充以下信息（一次最多3项）：</div>'+
+             '<ul class="question-list"><li>1. 具体症状（如头痛、咳嗽、腹痛等）</li><li>2. 持续时间（如1天、3天、1周）</li><li>3. 有无外伤或基础疾病</li></ul>'+
+             '<div class="section"><b>【来源】</b>就医流程指引-追问规则</div>',
+        src:"就医流程指引-追问规则"
+      };
+    }
+
+    var html='';
+    if(needDept||/症状|不舒服/.test(text)){
+      var kws=extractKeywords(text);
+      var mapping=searchKb("care",kws);
+      if(mapping.length>0){
+        var m=mapping[0];
+        html+='<div class="section"><b>【科室建议】</b>'+m.symptom+' → 首诊科室：'+m.dept+'（依据：'+m.basis+'）</div>';
+      }else{
+        html+='<div class="section"><b>【科室建议】</b>现有资料未覆盖该症状的科室对应关系，建议到校医院导诊台咨询。</div>';
+      }
+    }
+    if(needTime||!needDept&&!needMaterial){
+      html+='<div class="section"><b>【可就诊时段】</b>';
+      KB.duty.forEach(function(d){
+        html+=d.day+" "+d.time+"（"+d.desc+"）<br>";
+      });
+      html+='</div>';
+    }
+    if(needMaterial||!needDept&&!needTime){
+      html+='<div class="section"><b>【需带材料】</b>身份证、学生证、医保卡（如有）、既往病历（如有）。</div>';
+    }
+    html+='<div class="section"><b>【来源】</b>《校医院值班时间通知》《校医院服务指南》</div>';
+    html+='<div class="section"><b>【适用范围】</b>湖南工业大学在校师生</div>';
+    html+='<div class="section"><b>【下一步】</b>如症状紧急请直接前往急诊科。</div>';
+    return {type:"care",html:html,src:"校医院服务指南与值班通知"};
+  }
+
+  // 未知意图
+  return {
+    type:"unknown",
+    html:'<div class="section"><b>【结论】</b>我暂时无法判断您的问题属于哪类。</div>'+
+         '<div class="section"><b>【下一步】</b>请重新描述您的问题，例如：健康知识科普、挂哪个科室、校医院值班时间等。</div>'+
+         '<div class="section"><b>【来源】</b>意图分类（未命中）</div>'+
+         '<div class="section"><b>【适用范围】</b>所有在校师生</div>',
+    src:"意图分类（未命中）"
+  };
+}
+
+// ─── 聊天渲染 ───
+function addMsg(text,isUser){
+  var box=document.getElementById("chatMessages");
+  var div=document.createElement("div");
+  div.className="msg "+(isUser?"user":"bot");
+  div.innerHTML=text;
+  box.appendChild(div);
+  box.scrollTop=box.scrollHeight;
+}
+
+function addAnswer(answer){
+  var box=document.getElementById("chatMessages");
+  var div=document.createElement("div");
+  div.className="msg bot";
+  if(answer.type==="danger")div.classList.add("danger");
+  if(answer.type==="refuse")div.classList.add("refuse");
+  div.innerHTML=answer.html;
+  if(answer.src){
+    var src=document.createElement("div");
+    src.className="src";
+    src.textContent="【来源："+answer.src+"】";
+    div.appendChild(src);
+  }
+  box.appendChild(div);
+  box.scrollTop=box.scrollHeight;
+}
+
+function sendMessage(){
+  var input=document.getElementById("userInput");
+  var text=input.value.trim();
+  if(!text)return;
+  addMsg(text,true);
+  input.value="";
+  var btn=document.getElementById("sendBtn");
+  btn.disabled=true;btn.textContent="思考中…";
+  setTimeout(function(){
+    var answer=generateAnswer(text);
+    addAnswer(answer);
+    btn.disabled=false;btn.textContent="发送";
+  },300);
+}
+
+function sendQuick(text){
+  document.getElementById("userInput").value=text;
+  sendMessage();
+}
+
+function clearChat(){
+  document.getElementById("chatMessages").innerHTML="";
+  addMsg("您好，我是校园健康科普与就医流程助手。请问有什么可以帮您？",false);
+}
+
+// ─── 知识库管理 ───
+var currentKbTab="health";
+function showKb(tab,btn){
+  currentKbTab=tab;
+  document.querySelectorAll(".kb-tabs button").forEach(function(b){b.classList.remove("active")});
+  btn.classList.add("active");
+  renderKb();
+}
+function renderKb(){
+  var content=document.getElementById("kbContent");
+  var data=KB[currentKbTab];
+  if(currentKbTab==="health"){
+    var html="<table><tr><th>编号</th><th>标题</th><th>内容摘要</th></tr>";
+    data.forEach(function(item){
+      html+="<tr><td>"+item.id+"</td><td>"+item.title+"</td><td>"+item.content.substring(0,40)+"…</td></tr>";
+    });
+    html+="</table>";
+    content.innerHTML=html;
+  }else if(currentKbTab==="clinic"){
+    var html="<table><tr><th>科室</th><th>电话</th><th>说明</th></tr>";
+    data.forEach(function(item){
+      html+="<tr><td>"+item.dept+"</td><td>"+item.phone+"</td><td>"+item.desc+"</td></tr>";
+    });
+    html+="</table>";
+    content.innerHTML=html;
+  }else if(currentKbTab==="duty"){
+    var html="<table><tr><th>日期</th><th>时间</th><th>说明</th></tr>";
+    data.forEach(function(item){
+      html+="<tr><td>"+item.day+"</td><td>"+item.time+"</td><td>"+item.desc+"</td></tr>";
+    });
+    html+="</table>";
+    content.innerHTML=html;
+  }else if(currentKbTab==="mapping"){
+    var html="<table><tr><th>症状</th><th>首诊科室</th><th>依据</th></tr>";
+    data.forEach(function(item){
+      html+="<tr><td>"+item.symptom+"</td><td>"+item.dept+"</td><td>"+item.basis+"</td></tr>";
+    });
+    html+="</table>";
+    content.innerHTML=html;
+  }
+}
+function exportKb(){
+  var blob=new Blob([JSON.stringify(KB,null,2)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="health_assistant_kb.json";
+  a.click();
+  document.getElementById("kbStatus").textContent="已导出";
+  setTimeout(function(){document.getElementById("kbStatus").textContent=""},2000);
+}
+function importKb(e){
+  var file=e.target.files[0];
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var data=JSON.parse(ev.target.result);
+      if(data.health&&data.clinic&&data.duty&&data.mapping){
+        KB=data;saveKb();renderKb();
+        document.getElementById("kbStatus").textContent="导入成功";
+      }else{
+        document.getElementById("kbStatus").textContent="格式不正确，需含health/clinic/duty/mapping四部分";
+      }
+    }catch(err){
+      document.getElementById("kbStatus").textContent="解析失败："+err.message;
+    }
+    setTimeout(function(){document.getElementById("kbStatus").textContent=""},3000);
+  };
+  reader.readAsText(file);
+  e.target.value="";
+}
+function resetKb(){
+  if(confirm("确定恢复示例数据？当前导入的知识库将被覆盖。")){
+    KB=JSON.parse(JSON.stringify(DEFAULT_KB));saveKb();renderKb();
+    document.getElementById("kbStatus").textContent="已恢复示例数据";
+    setTimeout(function(){document.getElementById("kbStatus").textContent=""},2000);
+  }
+}
+
+// ─── 初始化 ───
+renderKb();
+addMsg("您好，我是校园健康科普与就医流程助手。请问有什么可以帮您？",false);
+</script>
+</body>
+</html>

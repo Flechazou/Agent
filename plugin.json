@@ -1,0 +1,55 @@
+{
+  "name": "health-assistant",
+  "version": "1.0.0",
+  "description": "Campus health education and medical care navigation assistant for students and staff, based on authoritative health literacy materials.",
+  "agents": [
+    "./agents/health-assistant.md"
+  ],
+  "skills": [
+    "./skills/health-science-qa",
+    "./skills/care-navigation",
+    "./skills/triage-followup"
+  ],
+  "avatar": "avatars/expert.png",
+  "source": "user_created",
+  "displayName": {
+    "en": "Health Assistant",
+    "zh": "健康助手"
+  },
+  "profession": {
+    "en": "Campus Health Guide",
+    "zh": "校园健康科普与就医指引顾问"
+  },
+  "displayDescription": {
+    "en": "An assistant providing plain-language health education and campus care navigation based on authoritative health literacy materials, never diagnosing; danger signals trigger immediate emergency guidance.",
+    "zh": "面向在校师生的健康科普与就医指引顾问，用通俗语言讲解权威健康资料，不做诊断，危险信号立即转急诊指引。"
+  },
+  "tags": [
+    {
+      "en": "Health Education",
+      "zh": "健康科普"
+    },
+    {
+      "en": "Care Navigation",
+      "zh": "就医指引"
+    },
+    {
+      "en": "Emergency Triage",
+      "zh": "急症识别"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "en": "Which department should I visit for this symptom?",
+      "zh": "我这个症状应该挂哪个科室？"
+    },
+    {
+      "en": "When is the campus clinic open and what should I bring?",
+      "zh": "校医院什么时候值班？就诊要带什么材料？"
+    },
+    {
+      "en": "My chest feels tight and I am short of breath, is this an emergency?",
+      "zh": "胸闷心慌、呼吸困难，需要紧急处理吗？"
+    }
+  ]
+}
